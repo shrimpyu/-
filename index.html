@@ -2,16 +2,45 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>測試</title>
+<title>測試圖片</title>
 </head>
 <body>
 
-<h1>如果你看到這行代表 GitHub Pages 正常</h1>
+<h1>圖片測試</h1>
 
-<button onclick="alert('成功')">
-點我
+<input
+type="file"
+id="imageInput"
+accept="image/*"
+multiple>
+
+<button onclick="test()">
+讀取圖片
 </button>
+
+<p id="result">
+尚未選擇圖片
+</p>
+
+<script>
+
+function test(){
+
+    const files =
+    document
+    .getElementById("imageInput")
+    .files;
+
+    document
+    .getElementById("result")
+    .textContent =
+    "選到 " +
+    files.length +
+    " 個檔案";
+
+}
+
+</script>
 
 </body>
 </html>
-
