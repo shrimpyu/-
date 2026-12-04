@@ -1,68 +1,742 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<title>圖片顯示測試</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>夜間尋寶</title>
+
 <style>
-img{
-    max-width:100%;
-    max-height:500px;
+
+*{
+    box-sizing:border-box;
 }
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:Arial,sans-serif;
+    background:#f5f6fa;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+h1{
+    text-align:center;
+}
+
+button{
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    margin:5px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.primary{
+    background:#2563eb;
+    color:white;
+}
+
+.success{
+    background:#16a34a;
+    color:white;
+}
+
+.warning{
+    background:#f59e0b;
+    color:white;
+}
+
+.danger{
+    background:#dc2626;
+    color:white;
+}
+
+.stats{
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:15px;
+    font-weight:bold;
+}
+
+.progress{
+    width:100%;
+    height:14px;
+    background:#ddd;
+    border-radius:999px;
+    overflow:hidden;
+    margin:10px 0;
+}
+
+.progress-bar{
+    width:0%;
+    height:100%;
+    background:#22c55e;
+    transition:.3s;
+}
+
+img{
+    width:100%;
+    max-height:60vh;
+    object-fit:contain;
+    border:1px solid #ddd;
+    border-radius:10px;
+}
+
+.center{
+    text-align:center;
+}
+
+#game{
+    display:none;
+}
+
 </style>
 </head>
+
 <body>
 
-<h1>圖片顯示測試</h1>
+<div class="container">
+
+<div class="card">
+
+<h1>🌜夜間尋寶🧬</h1>
 
 <input
 type="file"
 id="imageInput"
+multiple
 accept="image/*">
-
-<button onclick="showImage()">
-顯示圖片
-</button>
 
 <br><br>
 
-<img id="preview">
+<button
+class="primary"
+onclick="saveImages()">
+儲存題庫
+</button>
+
+<button
+class="danger"
+onclick="clearBank()">
+清空題庫
+</button>
+
+<button
+class="success"
+onclick="startGame()">
+開始遊戲
+</button>
+
+<p id="bankCount">
+目前題庫：0 題
+</p>
+
+<div id="game">
+
+<hr>
+
+<div class="stats">
+
+<div>
+答對：
+<span id="score">0</span>/15
+</div>
+
+<div>
+時間：
+<span id="timer">05:00</span>
+</div>
+
+<div>
+第
+<span id="questionNumber">1</span>/20 題
+</div>
+
+</div>
+
+<div class="progress">
+<div
+id="progressBar"
+class="progress-bar">
+</div>
+</div>
+
+<img
+id="questionImage"
+src=""
+alt="題目">
+
+<div class="center">
+
+<br>
+
+<button
+class="success"
+onclick="correctAnswer()">
+✅ 答對
+</button>
+
+<button
+class="warning"
+onclick="skipQuestion()">
+⏭️ 跳過
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
 
 <script>
 
-function showImage(){
+let db = null;
 
-    const file =
-    document
-    .getElementById("imageInput")
-    .files[0];
+let allQuestions = [];
 
-    if(!file){
+let currentQuestions = [];
 
-        alert("請先選圖片");
+let skippedQuestions = [];
+
+let currentIndex = 0;
+
+let correctCount = 0;
+
+let timerValue = 300;
+
+let timerInterval = null;
+
+// ---------------------
+// 初始化
+// ---------------------
+
+window.addEventListener(
+    "load",
+    function(){
+
+        try{
+
+            initDB();
+
+        }catch(error){
+
+            console.error(error);
+
+            alert(
+                "初始化失敗"
+            );
+
+        }
+
+    }
+);
+
+// ---------------------
+// IndexedDB
+// ---------------------
+
+function initDB(){
+
+    const request =
+    indexedDB.open(
+        "NightTreasureDB",
+        1
+    );
+
+    request.onupgradeneeded =
+    function(event){
+
+        const database =
+        event.target.result;
+
+        if(
+            !database
+            .objectStoreNames
+            .contains("questions")
+        ){
+
+            database.createObjectStore(
+                "questions",
+                {
+                    keyPath:"id",
+                    autoIncrement:true
+                }
+            );
+
+        }
+
+    };
+
+    request.onsuccess =
+    function(event){
+
+        db =
+        event.target.result;
+
+        loadQuestionBank();
+
+    };
+
+    request.onerror =
+    function(){
+
+        alert(
+            "資料庫開啟失敗"
+        );
+
+    };
+
+}
+
+// ---------------------
+// Base64
+// ---------------------
+
+function fileToBase64(file){
+
+    return new Promise(
+
+        function(resolve,reject){
+
+            const reader =
+            new FileReader();
+
+            reader.onload =
+            function(event){
+
+                resolve(
+                    event.target.result
+                );
+
+            };
+
+            reader.onerror =
+            reject;
+
+            reader.readAsDataURL(
+                file
+            );
+
+        }
+
+    );
+
+}
+
+// ---------------------
+// 載入題庫
+// ---------------------
+
+function loadQuestionBank(){
+
+    const tx =
+    db.transaction(
+        ["questions"],
+        "readonly"
+    );
+
+    const store =
+    tx.objectStore(
+        "questions"
+    );
+
+    const request =
+    store.getAll();
+
+    request.onsuccess =
+    function(){
+
+        allQuestions =
+        request.result;
+
+        document
+        .getElementById(
+            "bankCount"
+        )
+        .textContent =
+        "目前題庫：" +
+        allQuestions.length +
+        " 題";
+
+    };
+
+}
+
+// ---------------------
+// 儲存圖片
+// ---------------------
+
+async function saveImages(){
+
+    if(!db){
+
+        alert(
+            "資料庫尚未完成初始化"
+        );
 
         return;
 
     }
 
-    const reader =
-    new FileReader();
-
-    reader.onload =
-    function(e){
+    const files =
+    Array.from(
 
         document
-        .getElementById("preview")
-        .src =
-        e.target.result;
+        .getElementById(
+            "imageInput"
+        )
+        .files
 
-    };
+    );
 
-    reader.readAsDataURL(file);
+    if(
+        files.length === 0
+    ){
+
+        alert(
+            "請先選擇圖片"
+        );
+
+        return;
+
+    }
+
+    for(
+        const file of files
+    ){
+
+        const imageData =
+        await fileToBase64(
+            file
+        );
+
+        const tx =
+        db.transaction(
+            ["questions"],
+            "readwrite"
+        );
+
+        const store =
+        tx.objectStore(
+            "questions"
+        );
+
+        store.add({
+
+            name:file.name,
+
+            image:imageData
+
+        });
+
+    }
+
+    setTimeout(
+        function(){
+
+            loadQuestionBank();
+
+            alert(
+                "題庫儲存成功"
+            );
+
+        },
+        300
+    );
 
 }
 
-</script>
+// ---------------------
+// 清空題庫
+// ---------------------
 
-</body>
-</html>
+function clearBank(){
 
+    if(
+        !confirm(
+            "確定清空題庫嗎？"
+        )
+    ){
+
+        return;
+
+    }
+
+    const tx =
+    db.transaction(
+        ["questions"],
+        "readwrite"
+    );
+
+    const store =
+    tx.objectStore(
+        "questions"
+    );
+
+    store.clear();
+
+    tx.oncomplete =
+    function(){
+
+        allQuestions = [];
+
+        document
+        .getElementById(
+            "bankCount"
+        )
+        .textContent =
+        "目前題庫：0 題";
+
+    };
+
+}
+
+// ---------------------
+// 洗牌
+// ---------------------
+
+function shuffle(arr){
+
+    const copy =
+    [...arr];
+
+    for(
+        let i=
+        copy.length-1;
+        i>0;
+        i--
+    ){
+
+        const j =
+        Math.floor(
+            Math.random()
+            *(i+1)
+        );
+
+        [
+            copy[i],
+            copy[j]
+        ] =
+        [
+            copy[j],
+            copy[i]
+        ];
+
+    }
+
+    return copy;
+
+}
+
+// ---------------------
+// 開始遊戲
+// ---------------------
+
+function startGame(){
+
+    if(
+        allQuestions.length===0
+    ){
+
+        alert(
+            "請先上傳題庫"
+        );
+
+        return;
+
+    }
+
+    correctCount = 0;
+
+    currentIndex = 0;
+
+    skippedQuestions = [];
+
+    currentQuestions =
+    shuffle(
+        allQuestions
+    ).slice(
+        0,
+        Math.min(
+            20,
+            allQuestions.length
+        )
+    );
+
+    document
+    .getElementById(
+        "score"
+    )
+    .textContent =
+    "0";
+
+    document
+    .getElementById(
+        "game"
+    )
+    .style.display =
+    "block";
+
+    startTimer();
+
+    showQuestion();
+
+}
+
+// ---------------------
+// 計時器
+// ---------------------
+
+function startTimer(){
+
+    clearInterval(
+        timerInterval
+    );
+
+    timerValue = 300;
+
+    updateTimer();
+
+    timerInterval =
+    setInterval(
+
+        function(){
+
+            timerValue--;
+
+            updateTimer();
+
+            if(
+                timerValue <= 0
+            ){
+
+                clearInterval(
+                    timerInterval
+                );
+
+                alert(
+                    "時間到"
+                );
+
+            }
+
+        },
+
+        1000
+
+    );
+
+}
+
+function updateTimer(){
+
+    const min =
+    String(
+        Math.floor(
+            timerValue/60
+        )
+    ).padStart(
+        2,
+        "0"
+    );
+
+    const sec =
+    String(
+        timerValue%60
+    ).padStart(
+        2,
+        "0"
+    );
+
+    document
+    .getElementById(
+        "timer"
+    )
+    .textContent =
+    min + ":" + sec;
+
+}
+
+// ---------------------
+// 顯示題目
+// ---------------------
+
+function showQuestion(){
+
+    if(
+        correctCount >= 15
+    ){
+
+        clearInterval(
+            timerInterval
+        );
+
+        alert(
+            "🎉 恭喜答對15題過關"
+        );
+
+        return;
+
+    }
+
+    if(
+        currentIndex >=
+        currentQuestions.length
+    ){
+
+        if(
+            skippedQuestions.length > 0
+        ){
+
+            currentQuestions =
+            [...skippedQuestions];
+
+            skippedQuestions = [];
+
+            currentIndex = 0;
+
+        }
+        else{
+
+            alert(
+                "全部完成"
+            );
+
+            return;
+
+        }
+
+    }
+
+    const question =
+    currentQuestions[
+        currentIndex
+    ];
+
+    document
+    .getElementById(
+        "questionImage"
+    )
+    .src =
+    question.image;
+
+    document
+    .getElementById(
+        "question
