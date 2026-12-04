@@ -303,31 +303,26 @@ function loadQuestionBank(){
 
 async function saveImages(){
 
-    async function saveImages(){
+    alert("按鈕有成功執行");
 
     const fileInput =
-    document.getElementById(
-        "imageInput"
-    );
+    document.getElementById("imageInput");
 
-    const files =
-    [...fileInput.files];
+    if(!fileInput){
 
-    if(files.length === 0){
-
-        alert("請先選擇圖片");
+        alert("找不到 imageInput");
 
         return;
 
     }
 
-    alert(
-      "準備上傳 "
-      + files.length
-      + " 張圖片"
-    );
+    const files =
+    Array.from(fileInput.files);
+
+    alert("選到 " + files.length + " 個檔案");
 
 }
+
 ;
 
     if(files.length===0){
