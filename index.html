@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>植物學題庫挑戰</title>
+<title>夜間尋寶</title>
 
 <style>
 
@@ -116,7 +116,7 @@ img{
 
 <div class="card">
 
-<h1>🌱 植物學題庫挑戰</h1>
+<h1>🌜夜間尋寶🧬</h1>
 
 <input
 type="file"
@@ -303,8 +303,32 @@ function loadQuestionBank(){
 
 async function saveImages(){
 
+    async function saveImages(){
+
+    const fileInput =
+    document.getElementById(
+        "imageInput"
+    );
+
     const files =
-        [...imageInput.files];
+    [...fileInput.files];
+
+    if(files.length === 0){
+
+        alert("請先選擇圖片");
+
+        return;
+
+    }
+
+    alert(
+      "準備上傳 "
+      + files.length
+      + " 張圖片"
+    );
+
+}
+;
 
     if(files.length===0){
 
