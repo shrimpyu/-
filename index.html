@@ -2,41 +2,62 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>測試圖片</title>
+<title>圖片顯示測試</title>
+<style>
+img{
+    max-width:100%;
+    max-height:500px;
+}
+</style>
 </head>
 <body>
 
-<h1>圖片歐去測試</h1>
+<h1>圖片顯示測試</h1>
 
 <input
 type="file"
 id="imageInput"
-accept="image/*"
-multiple>
+accept="image/*">
 
-<button onclick="test()">
-讀取圖片
+<button onclick="showImage()">
+顯示圖片
 </button>
 
-<p id="result">
-尚未選擇圖片
-</p>
+<br><br>
+
+<img id="preview">
 
 <script>
 
-function test(){
+function showImage(){
 
-    const files =
+    const file =
     document
     .getElementById("imageInput")
-    .files;
+    .files[0];
 
-    document
-    .getElementById("result")
-    .textContent =
-    "選到 " +
-    files.length +
-    " 個檔案";
+    if(!file){
+
+        alert("請先選圖片");
+
+        return;
+
+    }
+
+    const reader =
+    new FileReader();
+
+    reader.onload =
+    function(e){
+
+        document
+        .getElementById("preview")
+        .src =
+        e.target.result;
+
+    };
+
+    reader.readAsDataURL(file);
 
 }
 
@@ -44,3 +65,4 @@ function test(){
 
 </body>
 </html>
+
