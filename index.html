@@ -383,49 +383,33 @@ function loadQuestionBank(){
 // 儲存圖片
 // ---------------------
 
-async function saveImages(){
+async function saveImages() {
 
-    if(!db){
+    alert("開始儲存");
 
-        alert(
-            "資料庫尚未完成初始化"
-        );
-
+    if (!db) {
+        alert("db 尚未初始化");
         return;
-
     }
 
     const files =
     Array.from(
-
-        document
-        .getElementById(
-            "imageInput"
-        )
-        .files
-
+        document.getElementById("imageInput").files
     );
 
-    if(
-        files.length === 0
-    ){
+    alert("檔案數：" + files.length);
 
-        alert(
-            "請先選擇圖片"
-        );
-
+    if (files.length === 0) {
+        alert("沒有選檔");
         return;
-
     }
 
-    for(
-        const file of files
-    ){
+    try {
 
-        const imageData =
-        await fileToBase64(
-            file
-        );
+        const base64 =
+        await fileToBase64(files[0]);
+
+        alert("Base64 成功");
 
         const tx =
         db.transaction(
@@ -433,33 +417,44 @@ async function saveImages(){
             "readwrite"
         );
 
+        alert("Transaction 成功");
+
         const store =
         tx.objectStore(
             "questions"
         );
 
         store.add({
-
-            name:file.name,
-
-            image:imageData
-
+            name: files[0].name,
+            image: base64
         });
 
-    }
+        tx.oncomplete = function() {
 
-    setTimeout(
-        function(){
+            alert("寫入成功");
 
             loadQuestionBank();
 
+        };
+
+        tx.onerror = function(event) {
+
             alert(
-                "題庫儲存成功"
+                "寫入失敗："
+                + event.target.error
             );
 
-        },
-        300
-    );
+        };
+
+    }
+    catch(error){
+
+        alert(
+            "例外錯誤："
+            + error
+        );
+
+    }
 
 }
 
