@@ -1,737 +1,201 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-
-<title>夜間尋寶</title>
-
-<style>
-
-*{
-    box-sizing:border-box;
-}
-
-body{
-    margin:0;
-    padding:20px;
-    font-family:Arial,sans-serif;
-    background:#f5f6fa;
-}
-
-.container{
-    max-width:900px;
-    margin:auto;
-}
-
-.card{
-    background:white;
-    border-radius:15px;
-    padding:20px;
-    box-shadow:0 2px 10px rgba(0,0,0,.1);
-}
-
-h1{
-    text-align:center;
-}
-
-button{
-    border:none;
-    border-radius:10px;
-    padding:12px 18px;
-    margin:5px;
-    cursor:pointer;
-    font-size:16px;
-}
-
-.primary{
-    background:#2563eb;
-    color:white;
-}
-
-.success{
-    background:#16a34a;
-    color:white;
-}
-
-.warning{
-    background:#f59e0b;
-    color:white;
-}
-
-.danger{
-    background:#dc2626;
-    color:white;
-}
-
-.stats{
-    display:flex;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:10px;
-    margin-bottom:15px;
-    font-weight:bold;
-}
-
-.progress{
-    width:100%;
-    height:14px;
-    background:#ddd;
-    border-radius:999px;
-    overflow:hidden;
-    margin:10px 0;
-}
-
-.progress-bar{
-    width:0%;
-    height:100%;
-    background:#22c55e;
-    transition:.3s;
-}
-
-img{
-    width:100%;
-    max-height:60vh;
-    object-fit:contain;
-    border:1px solid #ddd;
-    border-radius:10px;
-}
-
-.center{
-    text-align:center;
-}
-
-#game{
-    display:none;
-}
-
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#061522">
+  <title>夜間尋寶</title>
+  <style>
+    :root{
+      --bg:#041018; --panel:rgba(8,30,42,.88); --line:#27e6b1;
+      --text:#effffb; --muted:#93c6bc; --cyan:#39c8ff;
+      --good:#21d98b; --skip:#ffbe4a; --danger:#ff6470;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+    body{
+      background:
+        radial-gradient(circle at 12% 25%,rgba(39,230,177,.13),transparent 25%),
+        radial-gradient(circle at 88% 75%,rgba(57,200,255,.12),transparent 27%),
+        linear-gradient(135deg,#02090e,#071c29 50%,#031119);
+    }
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:
+      linear-gradient(rgba(57,200,255,.12) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(57,200,255,.12) 1px,transparent 1px);background-size:38px 38px}
+    button,label{font:inherit}
+    button{border:0;cursor:pointer;color:var(--text);font-weight:800}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    .app{position:relative;width:100%;height:100%;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+    .topbar{height:56px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 12px;border:1px solid rgba(39,230,177,.35);border-radius:16px;background:rgba(4,20,29,.82);box-shadow:0 0 25px rgba(39,230,177,.08)}
+    h1{font-size:clamp(20px,3vw,34px);margin:0;letter-spacing:.18em;color:#dffff5;text-shadow:0 0 15px rgba(39,230,177,.45)}
+    .status{display:flex;gap:10px;justify-content:center;align-items:center}
+    .chip{min-width:105px;padding:8px 12px;text-align:center;border-radius:12px;background:#0b2a36;border:1px solid rgba(57,200,255,.35);font-size:clamp(14px,2vw,20px);white-space:nowrap}
+    .top-actions{display:flex;justify-content:flex-end;gap:8px}
+    .icon-btn{width:42px;height:40px;border-radius:11px;background:#103343;border:1px solid rgba(57,200,255,.38);font-size:20px}
+    .screen{display:none;min-height:0;flex:1}
+    .screen.active{display:flex}
+    #home{align-items:center;justify-content:center}
+    .home-card{width:min(760px,94vw);max-height:100%;overflow:auto;padding:22px;border-radius:20px;background:var(--panel);border:1px solid rgba(39,230,177,.42);box-shadow:0 0 40px rgba(0,0,0,.4)}
+    .home-card h2{margin:0 0 16px;text-align:center;color:var(--line);font-size:clamp(22px,3vw,32px)}
+    .db-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .count{font-size:17px;color:var(--muted)}
+    .count strong{color:var(--text);font-size:24px}
+    .upload-box{display:block;border:2px dashed rgba(57,200,255,.55);border-radius:16px;padding:20px;text-align:center;background:rgba(57,200,255,.055);cursor:pointer}
+    .upload-box:focus-within{outline:3px solid rgba(57,200,255,.3)}
+    .upload-box span{display:block;font-size:20px;font-weight:800}
+    .upload-box small{display:block;color:var(--muted);margin-top:5px}
+    #fileInput{position:absolute;width:1px;height:1px;opacity:0}
+    .progress{height:8px;margin:12px 0 4px;background:#0b2630;border-radius:10px;overflow:hidden;display:none}
+    .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--line),var(--cyan))}
+    .message{min-height:24px;text-align:center;color:var(--muted);padding:4px}
+    .home-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+    .btn{min-height:52px;padding:10px 18px;border-radius:14px;background:#103746;border:1px solid rgba(255,255,255,.13);font-size:18px}
+    .btn.primary{background:linear-gradient(135deg,#087e68,#0aa790);box-shadow:0 0 20px rgba(39,230,177,.22)}
+    .btn.danger{color:#ffd9dc;border-color:rgba(255,100,112,.35)}
+    #game{flex-direction:column;gap:10px;min-height:0}
+    .question-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(0,0,0,.48);border:1px solid rgba(57,200,255,.25);overflow:hidden}
+    #questionImage{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;aspect-ratio:auto}
+    .question-no{position:absolute;top:8px;left:8px;padding:6px 10px;border-radius:9px;background:rgba(0,0,0,.7);font-weight:800}
+    .game-buttons{height:64px;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .answer{border-radius:15px;font-size:clamp(18px,2.6vw,27px)}
+    .correct{background:linear-gradient(135deg,#087f51,#16b979)}
+    .skip{background:linear-gradient(135deg,#9b6412,#d6941d)}
+    .overlay{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;padding:20px;background:rgba(1,8,13,.9)}
+    .overlay.show{display:flex}
+    .modal{width:min(500px,92vw);text-align:center;padding:28px;border-radius:22px;background:#082431;border:1px solid var(--line);box-shadow:0 0 55px rgba(39,230,177,.2)}
+    .modal h2{font-size:34px;margin:0 0 10px;color:var(--line)}
+    .modal p{font-size:20px;color:var(--muted)}
+    @media (orientation:portrait){.topbar{height:auto;min-height:58px;grid-template-columns:1fr auto}.topbar h1{grid-column:1}.status{grid-column:1/-1;grid-row:2;padding-bottom:8px}.top-actions{grid-column:2;grid-row:1}.chip{min-width:94px}.game-buttons{height:70px}}
+    @media (max-height:500px) and (orientation:landscape){.app{gap:6px;padding-top:6px;padding-bottom:6px}.topbar{height:48px}.chip{padding:5px 9px}.game-buttons{height:56px}.home-card{padding:14px}.upload-box{padding:12px}.home-card h2{margin-bottom:8px}}
+  </style>
 </head>
-
 <body>
+  <main class="app">
+    <header class="topbar">
+      <h1>夜間尋寶</h1>
+      <div class="status" aria-live="polite">
+        <div class="chip">答對 <strong id="score">0</strong>/15</div>
+        <div class="chip">⏱ <strong id="timer">05:00</strong></div>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" class="icon-btn" type="button" title="全螢幕" aria-label="切換全螢幕">⛶</button>
+      </div>
+    </header>
 
-<div class="container">
+    <section id="home" class="screen active">
+      <div class="home-card">
+        <h2>生物化學影像題庫</h2>
+        <div class="db-row"><span class="count">已保存題目：<strong id="dbCount">0</strong> 張</span></div>
+        <label class="upload-box" for="fileInput">
+          <span>＋ 選擇題庫圖片</span><small>支援 JPG、PNG、WEBP，可一次選擇多張</small>
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <div id="progress" class="progress"><i id="progressBar"></i></div>
+        <div id="message" class="message" aria-live="polite"></div>
+        <div class="home-buttons">
+          <button id="clearBtn" class="btn danger" type="button">清空題庫</button>
+          <button id="startBtn" class="btn primary" type="button" disabled>開始遊戲</button>
+        </div>
+      </div>
+    </section>
 
-<div class="card">
+    <section id="game" class="screen">
+      <div class="question-wrap">
+        <span id="questionNo" class="question-no">第 1 題</span>
+        <img id="questionImage" alt="題目圖片">
+      </div>
+      <div class="game-buttons">
+        <button id="correctBtn" class="answer correct" type="button">✓ 答對</button>
+        <button id="skipBtn" class="answer skip" type="button">↷ 跳過</button>
+      </div>
+    </section>
+  </main>
 
-<h1>🌜夜間尋寶🧬</h1>
-
-<input
-type="file"
-id="imageInput"
-multiple
-accept="image/*">
-
-<br><br>
-
-<button
-class="primary"
-onclick="saveImages()">
-儲存題庫
-</button>
-
-<button
-class="danger"
-onclick="clearBank()">
-清空題庫
-</button>
-
-<button
-class="success"
-onclick="startGame()">
-開始遊戲
-</button>
-
-<p id="bankCount">
-目前題庫：0 題
-</p>
-
-<div id="game">
-
-<hr>
-
-<div class="stats">
-
-<div>
-答對：
-<span id="score">0</span>/15
-</div>
-
-<div>
-時間：
-<span id="timer">05:00</span>
-</div>
-
-<div>
-第
-<span id="questionNumber">1</span>/20 題
-</div>
-
-</div>
-
-<div class="progress">
-<div
-id="progressBar"
-class="progress-bar">
-</div>
-</div>
-
-<img
-id="questionImage"
-src=""
-alt="題目">
-
-<div class="center">
-
-<br>
-
-<button
-class="success"
-onclick="correctAnswer()">
-✅ 答對
-</button>
-
-<button
-class="warning"
-onclick="skipQuestion()">
-⏭️ 跳過
-</button>
-
-</div>
-
-</div>
-
-</div>
-
-</div>
+  <div id="resultOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2 id="resultTitle">完成！</h2>
+      <p id="resultText"></p>
+      <button id="againBtn" class="btn primary" type="button">返回首頁</button>
+    </div>
+  </div>
 
 <script>
-
-let db = null;
-
-let allQuestions = [];
-
-let currentQuestions = [];
-
-let skippedQuestions = [];
-
-let currentIndex = 0;
-
-let correctCount = 0;
-
-let timerValue = 300;
-
-let timerInterval = null;
-
-// ---------------------
-// 初始化
-// ---------------------
-
-window.addEventListener(
-    "load",
-    function(){
-
-        try{
-
-            initDB();
-
-        }catch(error){
-
-            console.error(error);
-
-            alert(
-                "初始化失敗"
-            );
-
-        }
-
-    }
-);
-
-// ---------------------
-// IndexedDB
-// ---------------------
-
-function initDB(){
-
-    const request =
-    indexedDB.open(
-        "NightTreasureDB",
-        1
-    );
-
-    request.onupgradeneeded =
-    function(event){
-
-        const database =
-        event.target.result;
-
-        if(
-            !database
-            .objectStoreNames
-            .contains("questions")
-        ){
-
-            database.createObjectStore(
-                "questions",
-                {
-                    keyPath:"id",
-                    autoIncrement:true
-                }
-            );
-
-        }
-
-    };
-
-    request.onsuccess =
-    function(event){
-
-        db =
-        event.target.result;
-
-        loadQuestionBank();
-
-    };
-
-    request.onerror =
-    function(){
-
-        alert(
-            "資料庫開啟失敗"
-        );
-
-    };
-
-}
-
-// ---------------------
-// Base64
-// ---------------------
-
-function fileToBase64(file){
-
-    return new Promise(
-
-        function(resolve,reject){
-
-            const reader =
-            new FileReader();
-
-            reader.onload =
-            function(event){
-
-                resolve(
-                    event.target.result
-                );
-
-            };
-
-            reader.onerror =
-            reject;
-
-            reader.readAsDataURL(
-                file
-            );
-
-        }
-
-    );
-
-}
-
-// ---------------------
-// 載入題庫
-// ---------------------
-
-function loadQuestionBank(){
-
-    const tx =
-    db.transaction(
-        ["questions"],
-        "readonly"
-    );
-
-    const store =
-    tx.objectStore(
-        "questions"
-    );
-
-    const request =
-    store.getAll();
-
-    request.onsuccess =
-    function(){
-
-        allQuestions =
-        request.result;
-
-        document
-        .getElementById(
-            "bankCount"
-        )
-        .textContent =
-        "目前題庫：" +
-        allQuestions.length +
-        " 題";
-
-    };
-
-}
-
-// ---------------------
-// 儲存圖片
-// ---------------------
-
-async function saveImages() {
-
-    alert("開始儲存");
-
-    if (!db) {
-        alert("db 尚未初始化");
-        return;
-    }
-
-    const files =
-    Array.from(
-        document.getElementById("imageInput").files
-    );
-
-    alert("檔案數：" + files.length);
-
-    if (files.length === 0) {
-        alert("沒有選檔");
-        return;
-    }
-
-    try {
-
-        const base64 =
-        await fileToBase64(files[0]);
-
-        alert("Base64 成功");
-
-        const tx =
-        db.transaction(
-            ["questions"],
-            "readwrite"
-        );
-
-        alert("Transaction 成功");
-
-        const store =
-        tx.objectStore(
-            "questions"
-        );
-
-        store.add({
-            name: files[0].name,
-            image: base64
-        });
-
-        tx.oncomplete = function() {
-
-            alert("寫入成功");
-
-            loadQuestionBank();
-
-        };
-
-        tx.onerror = function(event) {
-
-            alert(
-                "寫入失敗："
-                + event.target.error
-            );
-
-        };
-
-    }
-    catch(error){
-
-        alert(
-            "例外錯誤："
-            + error
-        );
-
-    }
-
-}
-
-// ---------------------
-// 清空題庫
-// ---------------------
-
-function clearBank(){
-
-    if(
-        !confirm(
-            "確定清空題庫嗎？"
-        )
-    ){
-
-        return;
-
-    }
-
-    const tx =
-    db.transaction(
-        ["questions"],
-        "readwrite"
-    );
-
-    const store =
-    tx.objectStore(
-        "questions"
-    );
-
-    store.clear();
-
-    tx.oncomplete =
-    function(){
-
-        allQuestions = [];
-
-        document
-        .getElementById(
-            "bankCount"
-        )
-        .textContent =
-        "目前題庫：0 題";
-
-    };
-
-}
-
-// ---------------------
-// 洗牌
-// ---------------------
-
-function shuffle(arr){
-
-    const copy =
-    [...arr];
-
-    for(
-        let i=
-        copy.length-1;
-        i>0;
-        i--
-    ){
-
-        const j =
-        Math.floor(
-            Math.random()
-            *(i+1)
-        );
-
-        [
-            copy[i],
-            copy[j]
-        ] =
-        [
-            copy[j],
-            copy[i]
-        ];
-
-    }
-
-    return copy;
-
-}
-
-// ---------------------
-// 開始遊戲
-// ---------------------
-
-function startGame(){
-
-    if(
-        allQuestions.length===0
-    ){
-
-        alert(
-            "請先上傳題庫"
-        );
-
-        return;
-
-    }
-
-    correctCount = 0;
-
-    currentIndex = 0;
-
-    skippedQuestions = [];
-
-    currentQuestions =
-    shuffle(
-        allQuestions
-    ).slice(
-        0,
-        Math.min(
-            20,
-            allQuestions.length
-        )
-    );
-
-    document
-    .getElementById(
-        "score"
-    )
-    .textContent =
-    "0";
-
-    document
-    .getElementById(
-        "game"
-    )
-    .style.display =
-    "block";
-
-    startTimer();
-
-    showQuestion();
-
-}
-
-// ---------------------
-// 計時器
-// ---------------------
-
-function startTimer(){
-
-    clearInterval(
-        timerInterval
-    );
-
-    timerValue = 300;
-
-    updateTimer();
-
-    timerInterval =
-    setInterval(
-
-        function(){
-
-            timerValue--;
-
-            updateTimer();
-
-            if(
-                timerValue <= 0
-            ){
-
-                clearInterval(
-                    timerInterval
-                );
-
-                alert(
-                    "時間到"
-                );
-
-            }
-
-        },
-
-        1000
-
-    );
-
-}
-
-function updateTimer(){
-
-    const min =
-    String(
-        Math.floor(
-            timerValue/60
-        )
-    ).padStart(
-        2,
-        "0"
-    );
-
-    const sec =
-    String(
-        timerValue%60
-    ).padStart(
-        2,
-        "0"
-    );
-
-    document
-    .getElementById(
-        "timer"
-    )
-    .textContent =
-    min + ":" + sec;
-
-}
-
-// ---------------------
-// 顯示題目
-// ---------------------
-
-function showQuestion(){
-
-    if(
-        correctCount >= 15
-    ){
-
-        clearInterval(
-            timerInterval
-        );
-
-        alert(
-            "🎉 恭喜答對15題過關"
-        );
-
-        return;
-
-    }
-
-    if(
-        currentIndex >=
-        currentQuestions.length
-    ){
-
-        if(
-            skippedQuestions.length > 0
-        ){
-
-            currentQuestions =
-            [...skippedQuestions];
-
-            skippedQuestions = [];
-
-            currentIndex = 0;
-
-        }
-        else{
-
-            alert(
-                "全部完成"
-            );
-
-            return;
-
-        }
-
-    }
-
-    const question =
-    currentQuestions[
-        currentIndex
-    ];
-
-    document
-    .getElementById(
-        "questionImage"
-    )
-    .src =
-    question.image;
-
-    document
-    .getElementById(
-        "question
+(() => {
+  'use strict';
+  const DB_NAME='NightTreasureDB', STORE='questions', DB_VERSION=1;
+  const TARGET=15, ROUND_SIZE=20, TOTAL_SECONDS=300;
+  const $=id=>document.getElementById(id);
+  const ui={home:$('home'),game:$('game'),file:$('fileInput'),count:$('dbCount'),message:$('message'),progress:$('progress'),bar:$('progressBar'),start:$('startBtn'),clear:$('clearBtn'),score:$('score'),timer:$('timer'),img:$('questionImage'),qno:$('questionNo'),correct:$('correctBtn'),skip:$('skipBtn'),fs:$('fullscreenBtn'),overlay:$('resultOverlay'),resultTitle:$('resultTitle'),resultText:$('resultText'),again:$('againBtn')};
+  let db, deck=[], queue=[], current=null, score=0, shown=0, remaining=TOTAL_SECONDS, timerId=null, playing=false;
+
+  function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});};r.onsuccess=()=>{db=r.result;resolve(db)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('資料庫被其他頁面占用'));});}
+  function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+  function countDB(){return new Promise((resolve,reject)=>{const r=tx().count();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+  function getAll(){return new Promise((resolve,reject)=>{const r=tx().getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+  function addImage(item){return new Promise((resolve,reject)=>{const r=tx('readwrite').add(item);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error)})}
+  function clearDB(){return new Promise((resolve,reject)=>{const r=tx('readwrite').clear();r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error)})}
+  async function refreshCount(){const n=await countDB();ui.count.textContent=n;ui.start.disabled=n<1;return n}
+  function setMessage(t,bad=false){ui.message.textContent=t;ui.message.style.color=bad?'var(--danger)':'var(--muted)'}
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  function setBusy(v){ui.file.disabled=v;ui.start.disabled=v;ui.clear.disabled=v;ui.progress.style.display=v?'block':'none';if(!v)ui.bar.style.width='0%'}
+
+  ui.file.addEventListener('change',async e=>{
+    const files=[...e.target.files].filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
+    if(!files.length){setMessage('沒有選到可用的圖片。',true);return}
+    setBusy(true);let ok=0;
+    try{
+      for(let i=0;i<files.length;i++){
+        const f=files[i];
+        await addImage({name:f.name,type:f.type,blob:f,createdAt:Date.now()});
+        ok++;ui.bar.style.width=((i+1)/files.length*100)+'%';setMessage(`正在保存 ${i+1}/${files.length}`);
+      }
+      await refreshCount();setMessage(`已永久保存 ${ok} 張圖片。`);
+    }catch(err){console.error(err);setMessage('保存失敗：請確認瀏覽器未使用無痕模式，且裝置儲存空間足夠。',true)}
+    finally{setBusy(false);ui.file.value=''}
+  });
+
+  ui.clear.addEventListener('click',async()=>{
+    if(!confirm('確定要刪除全部題庫圖片嗎？'))return;
+    try{await clearDB();await refreshCount();setMessage('題庫已清空。')}catch(e){setMessage('無法清空題庫。',true)}
+  });
+
+  async function startGame(){
+    try{
+      const all=await getAll();if(!all.length){setMessage('請先上傳題庫圖片。',true);return}
+      deck=shuffle(all.slice()).slice(0,Math.min(ROUND_SIZE,all.length));queue=deck.slice();score=0;shown=0;remaining=TOTAL_SECONDS;playing=true;
+      ui.score.textContent='0';updateTimer();ui.home.classList.remove('active');ui.game.classList.add('active');
+      try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(_){ }
+      timerId=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finish(false)},1000);nextQuestion();
+    }catch(e){console.error(e);setMessage('讀取題庫失敗，請重新整理頁面後再試。',true)}
+  }
+  function nextQuestion(){
+    if(!playing)return;if(score>=TARGET){finish(true);return}
+    if(queue.length===0){queue=shuffle(deck.slice())}
+    current=queue.shift();shown++;
+    if(ui.img.dataset.url)URL.revokeObjectURL(ui.img.dataset.url);
+    const url=URL.createObjectURL(current.blob);ui.img.dataset.url=url;ui.img.src=url;
+    ui.qno.textContent=`第 ${shown} 題 · 本輪剩 ${queue.length} 題`;
+  }
+  function answer(correct){
+    if(!playing||!current)return;
+    if(correct){score++;ui.score.textContent=score;if(score>=TARGET){finish(true);return}}
+    else{queue.push(current)}
+    nextQuestion();
+  }
+  function updateTimer(){ui.timer.textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(Math.max(0,remaining%60)).padStart(2,'0')}`}
+  function finish(won){
+    if(!playing)return;playing=false;clearInterval(timerId);ui.correct.disabled=true;ui.skip.disabled=true;
+    ui.resultTitle.textContent=won?'尋寶完成！':'時間到！';ui.resultText.textContent=`答對 ${score} 題，共顯示 ${shown} 題。`;ui.overlay.classList.add('show');
+  }
+  function home(){clearInterval(timerId);playing=false;ui.overlay.classList.remove('show');ui.game.classList.remove('active');ui.home.classList.add('active');ui.correct.disabled=false;ui.skip.disabled=false;if(ui.img.dataset.url)URL.revokeObjectURL(ui.img.dataset.url);refreshCount()}
+
+  ui.start.addEventListener('click',startGame);ui.correct.addEventListener('click',()=>answer(true));ui.skip.addEventListener('click',()=>answer(false));ui.again.addEventListener('click',home);
+  ui.fs.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(_){setMessage('此瀏覽器未允許全螢幕。',true)}});
+  document.addEventListener('visibilitychange',()=>{});
+  window.addEventListener('beforeunload',()=>{if(ui.img.dataset.url)URL.revokeObjectURL(ui.img.dataset.url)});
+
+  (async()=>{try{if(!('indexedDB'in window))throw new Error('IndexedDB unavailable');await openDB();await refreshCount();setMessage('題庫會保存在這台裝置的瀏覽器內。')}catch(e){console.error(e);setMessage('無法開啟永久儲存功能，請使用一般模式的 Chrome。',true);ui.file.disabled=true}})();
+})();
+</script>
+</body>
+</html>
